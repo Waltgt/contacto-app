@@ -1,121 +1,132 @@
 import { useState } from 'react'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import heroImg from './assets/hero.png'
-import './App.css'
+import {
+  Box,
+  Container,
+  Typography,
+  TextField,
+  FormControl,
+  InputLabel,
+  Select,
+  MenuItem,
+  Button,
+  Alert,
+  Stack,
+} from '@mui/material'
+
+const RAZONES = ['Información', 'Queja', 'Soporte', 'Ventas', 'Otro']
+
+const estadoInicial = {
+  nombre: '',
+  apellido: '',
+  correo: '',
+  razon: '',
+  mensaje: '',
+}
 
 function App() {
-  const [count, setCount] = useState(0)
+  const [form, setForm] = useState(estadoInicial)
+  const [alerta, setAlerta] = useState(null)
+
+  const handleChange = (e) => {
+    const { name, value } = e.target
+    if (name === 'mensaje' && value.length > 500) return
+    setForm((prev) => ({ ...prev, [name]: value }))
+  }
+
+  const handleSubmit = async (e) => {
+    e.preventDefault()
+    setAlerta(null)
+    try {
+      const res = await fetch('http://localhost:5000/contactos', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(form),
+      })
+      if (!res.ok) throw new Error('Error del servidor')
+      const data = await res.json()
+      setAlerta({ tipo: 'success', texto: `Contacto enviado con ID: ${data.id}` })
+      setForm(estadoInicial)
+    } catch {
+      setAlerta({ tipo: 'error', texto: 'No se pudo conectar con el servidor.' })
+    }
+  }
 
   return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.jsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
+    <Container maxWidth="sm" sx={{ mt: 6 }}>
+      <Typography variant="h4" gutterBottom>
+        Formulario de Contacto
+      </Typography>
 
-      <div className="ticks"></div>
+      {alerta && (
+        <Alert severity={alerta.tipo} sx={{ mb: 2 }}>
+          {alerta.texto}
+        </Alert>
+      )}
 
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
+      <Box component="form" onSubmit={handleSubmit}>
+        <Stack spacing={2}>
+          <TextField
+            label="Nombre"
+            name="nombre"
+            value={form.nombre}
+            onChange={handleChange}
+            required
+            fullWidth
+          />
 
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
+          <TextField
+            label="Apellido"
+            name="apellido"
+            value={form.apellido}
+            onChange={handleChange}
+            required
+            fullWidth
+          />
+
+          <TextField
+            label="Correo electrónico"
+            name="correo"
+            type="email"
+            value={form.correo}
+            onChange={handleChange}
+            required
+            fullWidth
+          />
+
+          <FormControl fullWidth required>
+            <InputLabel>Razón de contacto</InputLabel>
+            <Select
+              name="razon"
+              value={form.razon}
+              label="Razón de contacto"
+              onChange={handleChange}
+            >
+              {RAZONES.map((r) => (
+                <MenuItem key={r} value={r}>
+                  {r}
+                </MenuItem>
+              ))}
+            </Select>
+          </FormControl>
+
+          <TextField
+            label="Mensaje"
+            name="mensaje"
+            value={form.mensaje}
+            onChange={handleChange}
+            required
+            fullWidth
+            multiline
+            rows={4}
+            helperText={`${form.mensaje.length}/500`}
+          />
+
+          <Button type="submit" variant="contained" fullWidth>
+            Enviar
+          </Button>
+        </Stack>
+      </Box>
+    </Container>
   )
 }
 
